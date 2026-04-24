@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { 
   BarChart3, Search, Layout, Globe, Layers, Star, 
   Activity, Settings, Moon, Sun, Bell, User, Plus
