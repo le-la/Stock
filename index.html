@@ -1,13 +1,389 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>stockboard</title>
-  </head>
-  <body>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockBoard Pro - 프리미엄 통합 현황판</title>
+    <!-- React & Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+
+        :root {
+            --bg-color: #f8fafc;
+            --header-bg: #ffffff;
+            --sidebar-bg: #ffffff;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #2563eb;
+            --up-color: #dc2626;
+            --down-color: #2563eb;
+            --hover-bg: #f1f5f9;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --header-bg: #1e293b;
+            --sidebar-bg: #1e293b;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent-color: #38bdf8;
+            --up-color: #f87171;
+            --down-color: #60a5fa;
+            --hover-bg: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Pretendard', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-primary); transition: background 0.2s; overflow: hidden; }
+
+        .app-grid {
+            display: grid;
+            grid-template-areas: "header header" "sidebar main";
+            grid-template-columns: 260px 1fr;
+            grid-template-rows: 72px 1fr;
+            height: 100vh;
+        }
+
+        header {
+            grid-area: header;
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            gap: 20px;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--accent-color);
+            letter-spacing: -0.5px;
+            cursor: pointer;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 600px;
+            position: relative;
+            margin-left: 40px;
+        }
+
+        .search-box input {
+            width: 100%;
+            height: 44px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0 44px;
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus { border-color: var(--accent-color); }
+        .search-icon { position: absolute; left: 14px; top: 12px; color: var(--text-secondary); }
+
+        .indices-bar {
+            display: flex;
+            overflow-x: auto;
+            gap: 12px;
+            padding: 16px 24px;
+            background: var(--bg-color);
+            border-bottom: 1px solid var(--border-color);
+            scrollbar-width: none;
+        }
+
+        .index-pill {
+            flex: 0 0 auto;
+            padding: 14px 18px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            min-width: 170px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .index-pill:hover { transform: translateY(-2px); }
+
+        .sidebar {
+            grid-area: sidebar;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 12px;
+            overflow-y: auto;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 6px;
+            transition: all 0.2s;
+        }
+        .nav-item:hover { background: var(--hover-bg); color: var(--text-primary); }
+        .nav-item.active { background: var(--accent-color); color: white; }
+
+        .main-content {
+            grid-area: main;
+            overflow-y: auto;
+            padding-bottom: 100px;
+        }
+
+        .detail-card {
+            padding: 32px 24px;
+            background: var(--card-bg);
+            margin: 24px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .price-display {
+            font-size: 48px;
+            font-weight: 800;
+            margin: 16px 0;
+            display: flex;
+            align-items: baseline;
+            gap: 16px;
+        }
+
+        .chart-placeholder {
+            width: 100%;
+            height: 350px;
+            margin-top: 24px;
+            background: var(--bg-color);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .watchlist-section { padding: 0 24px; }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th {
+            text-align: left;
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .data-table td {
+            padding: 18px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        .data-table tr:hover { background: var(--hover-bg); }
+
+        .sparkline { width: 80px; height: 30px; }
+
+        .theme-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body data-theme="light">
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        const INDICES = [
+            { name: 'KOSPI 지수', price: '6,473.32', change: '-0.04%', isUp: false },
+            { name: 'KOSDAQ 지수', price: '1,174.65', change: '+0.03%', isUp: true },
+            { name: 'S&P 500', price: '7,108.40', change: '-0.41%', isUp: false },
+            { name: '나스닥 종합', price: '24,438.50', change: '-0.89%', isUp: false },
+            { name: '다우 존스', price: '49,310.32', change: '-0.36%', isUp: false }
+        ];
+
+        const STOCKS = {
+            KR: [
+                { id: '005930', name: '삼성전자', price: '217,000', change: '-3.34%', isUp: false },
+                { id: '000660', name: 'SK하이닉스', price: '1,202,000', change: '+1.88%', isUp: true },
+                { id: '005380', name: '현대차', price: '511,000', change: '-3.95%', isUp: false },
+                { id: '035720', name: '카카오', price: '47,850', change: '-1.14%', isUp: false }
+            ],
+            US: [
+                { id: 'TSLA', name: 'Tesla Inc', price: '373.72', change: '+3.56%', isUp: true },
+                { id: 'NVDA', name: 'NVIDIA', price: '924.50', change: '+2.85%', isUp: true },
+                { id: 'AAPL', name: 'Apple Inc', price: '185.40', change: '+0.10%', isUp: true },
+                { id: 'MSFT', name: 'Microsoft', price: '420.20', change: '-0.15%', isUp: false }
+            ],
+            ETF: [
+                { id: 'KODEX200', name: 'KODEX 200', price: '35,420', change: '+0.85%', isUp: true },
+                { id: 'QQQ', name: 'Invesco QQQ Trust', price: '438.20', change: '+1.15%', isUp: true },
+                { id: 'SOXX', name: 'iShares Semiconductor', price: '224.15', change: '+2.30%', isUp: true }
+            ]
+        };
+
+        const LucideIcon = ({ name, size = 20 }) => {
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }}></i>;
+        };
+
+        const Sparkline = ({ isUp }) => (
+            <svg className="sparkline" viewBox="0 0 100 40">
+                <path 
+                    d={`M0,${isUp?35:5} L20,${isUp?25:20} L40,${isUp?30:10} L60,${isUp?15:30} L80,${isUp?20:25} L100,${isUp?5:35}`} 
+                    fill="none" 
+                    stroke={isUp ? 'var(--up-color)' : 'var(--down-color)'} 
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                />
+            </svg>
+        );
+
+        const App = () => {
+            const [market, setMarket] = useState('KR');
+            const [selected, setSelected] = useState(STOCKS.KR[0]);
+            const [theme, setTheme] = useState('light');
+
+            const toggleTheme = () => {
+                const next = theme === 'light' ? 'dark' : 'light';
+                setTheme(next);
+                document.body.setAttribute('data-theme', next);
+            };
+
+            return (
+                <div className="app-grid">
+                    <header>
+                        <div className="brand" onClick={() => window.location.reload()}>
+                            <LucideIcon name="bar-chart-3" size={28} />
+                            STOCKBOARD PRO
+                        </div>
+                        <div className="search-box">
+                            <div className="search-icon"><LucideIcon name="search" /></div>
+                            <input type="text" placeholder="종목 코드, 기업명 또는 지수 검색" />
+                        </div>
+                        <div style={{ flex: 1 }}></div>
+                        <div style={{ display: 'flex', gap: '12px' }}>
+                            <button className="theme-btn" onClick={toggleTheme}>
+                                <LucideIcon name={theme === 'light' ? 'moon' : 'sun'} />
+                            </button>
+                            <button className="theme-btn"><LucideIcon name="bell" /></button>
+                            <button className="theme-btn"><LucideIcon name="user" /></button>
+                        </div>
+                    </header>
+
+                    <aside className="sidebar">
+                        <div className={`nav-item ${market === 'KR' ? 'active' : ''}`} onClick={() => {setMarket('KR'); setSelected(STOCKS.KR[0]);}}>
+                            <LucideIcon name="layout" /> <span>대한민국 시장</span>
+                        </div>
+                        <div className={`nav-item ${market === 'US' ? 'active' : ''}`} onClick={() => {setMarket('US'); setSelected(STOCKS.US[0]);}}>
+                            <LucideIcon name="globe" /> <span>미국 시장</span>
+                        </div>
+                        <div className={`nav-item ${market === 'ETF' ? 'active' : ''}`} onClick={() => {setMarket('ETF'); setSelected(STOCKS.ETF[0]);}}>
+                            <LucideIcon name="layers" /> <span>글로벌 ETF</span>
+                        </div>
+                        <div style={{ height: '1px', background: 'var(--border-color)', margin: '16px 0' }}></div>
+                        <div className="nav-item"><LucideIcon name="star" /> <span>관심 종목</span></div>
+                        <div className="nav-item"><LucideIcon name="activity" /> <span>시장 분석</span></div>
+                        <div className="nav-item"><LucideIcon name="settings" /> <span>설정</span></div>
+                    </aside>
+
+                    <main className="main-content">
+                        <div className="indices-bar">
+                            {INDICES.map(idx => (
+                                <div key={idx.name} className="index-pill">
+                                    <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '4px' }}>{idx.name}</div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                        <span style={{ fontSize: '16px', fontWeight: '800' }}>{idx.price}</span>
+                                        <span style={{ fontSize: '13px', fontWeight: '700', color: idx.isUp ? 'var(--up-color)' : 'var(--down-color)' }}>{idx.change}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="detail-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                <div>
+                                    <h2 style={{ fontSize: '32px', fontWeight: '700' }}>{selected.name} <span style={{ color: 'var(--text-secondary)', fontWeight: '400' }}>{selected.id}</span></h2>
+                                    <div className="price-display">
+                                        {market === 'US' ? '$' : '₩'}{selected.price}
+                                        <span style={{ fontSize: '20px', color: selected.isUp ? 'var(--up-color)' : 'var(--down-color)' }}>
+                                            {selected.change} {selected.isUp ? '▲' : '▼'}
+                                        </span>
+                                    </div>
+                                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>실시간 시장가 • 2026년 4월 24일 15:30 KST 기준</p>
+                                </div>
+                                <button style={{ padding: '12px 28px', borderRadius: '14px', background: 'var(--accent-color)', color: 'white', border: 'none', fontWeight: '700', cursor: 'pointer', boxShadow: '0 4px 12px rgba(37,99,235,0.2)' }}>
+                                    + 관심 등록
+                                </button>
+                            </div>
+
+                            <div className="chart-placeholder">
+                                <svg width="100%" height="100%" viewBox="0 0 1000 400">
+                                    <defs>
+                                        <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="var(--accent-color)" stopOpacity="0.2" />
+                                            <stop offset="100%" stopColor="var(--accent-color)" stopOpacity="0" />
+                                        </linearGradient>
+                                    </defs>
+                                    <path d="M0,350 Q200,320 400,340 T600,200 T800,250 T1000,100" fill="none" stroke="var(--accent-color)" strokeWidth="4" />
+                                    <path d="M0,350 Q200,320 400,340 T600,200 T800,250 T1000,100 V400 H0 Z" fill="url(#grad)" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div className="watchlist-section">
+                            <h3 style={{ fontSize: '20px', marginBottom: '20px', fontWeight: '700' }}>주요 시장 종목</h3>
+                            <table className="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>종목 정보</th>
+                                        <th>현재 시세</th>
+                                        <th>등락 현황</th>
+                                        <th>최근 트렌드</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {STOCKS[market].map(s => (
+                                        <tr key={s.id} onClick={() => setSelected(s)}>
+                                            <td>
+                                                <div style={{ fontWeight: '700', fontSize: '16px' }}>{s.name}</div>
+                                                <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{s.id}</div>
+                                            </td>
+                                            <td style={{ fontWeight: '700' }}>{s.price}</td>
+                                            <td style={{ color: s.isUp ? 'var(--up-color)' : 'var(--down-color)', fontWeight: '800' }}>{s.change}</td>
+                                            <td><Sparkline isUp={s.isUp} /></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
 </html>
